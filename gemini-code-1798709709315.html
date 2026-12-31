@@ -1,0 +1,1395 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Math Snake - Web Edition</title>
+    <style>
+        :root {
+            --bg-dark: #14191f;
+            --panel-bg: #1e272e;
+            --accent: #0be881;
+            --accent-blue: #34ace0;
+            --warning: #ffdd59;
+            --danger: #ff5e57;
+            --text: #f5f6fa;
+            --muted: #9aa8b8;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            user-select: none;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 16px;
+        }
+
+        .game-wrapper {
+            background: var(--panel-bg);
+            border: 2px solid #2d3a46;
+            border-radius: 16px;
+            padding: 16px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+            max-width: 846px;
+            width: 100%;
+        }
+
+        .hud {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #141a20;
+            padding: 10px 16px;
+            border-radius: 10px;
+            margin-bottom: 12px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .hud-group {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .level-badge {
+            background: #222f3e;
+            border: 1px solid #34495e;
+            padding: 5px 12px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--warning);
+        }
+
+        .lives {
+            font-size: 18px;
+            letter-spacing: 2px;
+            color: var(--danger);
+        }
+
+        .progress-container {
+            width: 120px;
+            height: 12px;
+            background: #2f3640;
+            border-radius: 6px;
+            overflow: hidden;
+            border: 1px solid #485460;
+        }
+
+        .progress-fill {
+            height: 100%;
+            width: 0%;
+            background: var(--accent);
+            transition: width 0.25s ease;
+        }
+
+        .question-bar {
+            background: #222f3e;
+            border: 2px solid #34ace055;
+            border-radius: 10px;
+            text-align: center;
+            padding: 10px;
+            margin-bottom: 12px;
+            font-size: 24px;
+            font-weight: 800;
+            color: #ffffff;
+            letter-spacing: 1px;
+        }
+
+        .canvas-container {
+            position: relative;
+            width: 100%;
+            display: flex;
+            justify-content: center;
+            border-radius: 8px;
+            overflow: hidden;
+            border: 2px solid #2d3a46;
+        }
+
+        canvas {
+            background-color: #1e272e;
+            display: block;
+            max-width: 100%;
+            height: auto;
+        }
+
+        .overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(20, 25, 31, 0.88);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            text-align: center;
+            gap: 14px;
+            z-index: 10;
+        }
+
+        .overlay.hidden {
+            display: none;
+        }
+
+        .overlay h1 {
+            font-size: 36px;
+            color: var(--accent);
+            text-shadow: 0 2px 10px rgba(11, 232, 129, 0.3);
+        }
+
+        .overlay p {
+            color: var(--muted);
+            max-width: 480px;
+            font-size: 15px;
+            line-height: 1.5;
+        }
+
+        .btn {
+            background: var(--accent);
+            color: #14191f;
+            border: none;
+            padding: 12px 28px;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 800;
+            cursor: pointer;
+            transition: transform 0.1s, opacity 0.2s;
+        }
+
+        .btn:hover {
+            opacity: 0.9;
+            transform: scale(1.03);
+        }
+
+        .btn-secondary {
+            background: #2f3640;
+            color: var(--text);
+            border: 1px solid #485460;
+            padding: 8px 16px;
+            font-size: 13px;
+        }
+
+        .controls-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 12px;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        select {
+            background: #141a20;
+            color: var(--text);
+            border: 1px solid #34495e;
+            padding: 7px 12px;
+            border-radius: 8px;
+            font-size: 13px;
+            cursor: pointer;
+        }
+
+        .dpad {
+            display: none;
+            grid-template-columns: repeat(3, 52px);
+            grid-template-rows: repeat(2, 46px);
+            gap: 6px;
+            margin: 12px auto 0;
+            justify-content: center;
+        }
+
+        .dpad button {
+            background: #222f3e;
+            color: white;
+            border: 1px solid #34495e;
+            border-radius: 8px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .dpad button:active {
+            background: var(--accent-blue);
+        }
+
+        @media (max-width: 768px) {
+            .dpad { display: grid; }
+            .question-bar { font-size: 18px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="game-wrapper">
+    <div class="hud">
+        <div class="hud-group">
+            <span class="level-badge" id="levelLabel">Level 1: Basic Operations</span>
+            <span class="lives" id="livesDisplay">♥♥♥</span>
+        </div>
+        <div class="hud-group">
+            <span style="font-size: 12px; color: var(--muted);" id="progressText">0 / 100</span>
+            <div class="progress-container">
+                <div class="progress-fill" id="progressBar"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="question-bar" id="questionText">Başlamak için OYNA butonuna basın</div>
+
+    <div class="canvas-container">
+        <canvas id="gameCanvas" width="810" height="540"></canvas>
+
+        <div class="overlay" id="overlay">
+            <h1 id="overlayTitle">MATH SNAKE</h1>
+            <p id="overlayDesc">Yön tuşları (veya WASD) ile yılanı kontrol et ve doğru cevabın olduğu mavi kutuyu ye! 11 farklı seviye, ters kontroller, mıknatıs, ayna ve kaos modu seni bekliyor.</p>
+            <div style="display: flex; gap: 10px; flex-wrap: wrap; justify-content: center;">
+                <button class="btn" id="startBtn">OYNA</button>
+                <button class="btn btn-secondary hidden" id="resumeSaveBtn">Kayıttan Devam Et</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="controls-bar">
+        <div style="display: flex; align-items: center; gap: 8px;">
+            <label for="levelSelect" style="font-size: 13px; color: var(--muted);">Seviye:</label>
+            <select id="levelSelect"></select>
+        </div>
+        <div style="display: flex; gap: 8px;">
+            <button class="btn btn-secondary" id="pauseBtn">Duraklat (P)</button>
+            <button class="btn btn-secondary" id="restartBtn">Yeniden Başlat</button>
+        </div>
+    </div>
+
+    <div class="dpad">
+        <div></div>
+        <button onclick="game.queueDirection('U')">▲</button>
+        <div></div>
+        <button onclick="game.queueDirection('L')">◀</button>
+        <button onclick="game.queueDirection('D')">▼</button>
+        <button onclick="game.queueDirection('R')">▶</button>
+    </div>
+</div>
+
+<script>
+const TILE_SIZE = 45;
+const GRID_COLS = 18;
+const GRID_ROWS = 12;
+const DEFAULT_TICK_MS = 140;
+const SAVE_KEY = 'mathsnake_save_v1';
+
+// ======================== QUESTION GENERATOR ========================
+const QuestionType = {
+    BASIC: 'BASIC',
+    OPERATOR_HUNT: 'OPERATOR_HUNT',
+    ORDER_OF_OPERATIONS: 'ORDER_OF_OPERATIONS'
+};
+
+class QuestionGenerator {
+    static OPERATORS = ["+", "-", "×", "÷"];
+
+    static randInt(max) {
+        return Math.floor(Math.random() * max);
+    }
+
+    static shuffle(arr) {
+        for (let i = arr.length - 1; i > 0; i--) {
+            const j = this.randInt(i + 1);
+            [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+        return arr;
+    }
+
+    static generate(type) {
+        switch (type) {
+            case QuestionType.OPERATOR_HUNT:
+                return this.generateOperatorQuestion();
+            case QuestionType.ORDER_OF_OPERATIONS:
+                return this.generateOrderOfOperationsQuestion();
+            case QuestionType.BASIC:
+            default:
+                return this.generateBasicMathQuestion();
+        }
+    }
+
+    static generateBasicMathQuestion() {
+        const op = this.randInt(4);
+        let a, b, answer, text;
+        if (op === 0) {
+            a = this.randInt(15) + 2;
+            b = this.randInt(12) + 2;
+            answer = a + b;
+            text = `${a} + ${b} = ?`;
+        } else if (op === 1) {
+            a = this.randInt(16) + 4;
+            b = this.randInt(a - 1) + 1;
+            answer = a - b;
+            text = `${a} - ${b} = ?`;
+        } else if (op === 2) {
+            a = this.randInt(9) + 2;
+            b = this.randInt(9) + 2;
+            answer = a * b;
+            text = `${a} × ${b} = ?`;
+        } else {
+            b = this.randInt(8) + 2;
+            answer = this.randInt(9) + 2;
+            a = b * answer;
+            text = `${a} ÷ ${b} = ?`;
+        }
+        return this.buildNumericQuestion(text, answer, []);
+    }
+
+    static generateOperatorQuestion() {
+        while (true) {
+            const op = this.randInt(4);
+            let a, b, result;
+            const correctOp = this.OPERATORS[op];
+
+            if (op === 0) {
+                a = this.randInt(10) + 2; b = this.randInt(10) + 2; result = a + b;
+            } else if (op === 1) {
+                a = this.randInt(12) + 5; b = this.randInt(a - 2) + 2; result = a - b;
+            } else if (op === 2) {
+                a = this.randInt(8) + 2; b = this.randInt(8) + 2; result = a * b;
+            } else {
+                b = this.randInt(7) + 2; result = this.randInt(8) + 2; a = b * result;
+            }
+
+            const wrongOps = [];
+            for (const candidate of this.OPERATORS) {
+                if (candidate === correctOp) continue;
+                const ev = this.evaluateOperator(a, b, candidate);
+                if (ev === null || ev !== result) wrongOps.push(candidate);
+            }
+            if (wrongOps.length < 2) continue;
+
+            this.shuffle(wrongOps);
+            const chosen = this.shuffle([correctOp, wrongOps[0], wrongOps[1]]);
+            return {
+                questionText: `${a}  _  ${b} = ${result}`,
+                options: chosen,
+                correctIndex: chosen.indexOf(correctOp)
+            };
+        }
+    }
+
+    static evaluateOperator(a, b, op) {
+        if (op === "+") return a + b;
+        if (op === "-") return a - b;
+        if (op === "×") return a * b;
+        if (op === "÷") return (b !== 0 && a % b === 0) ? (a / b) : null;
+        return null;
+    }
+
+    static generateOrderOfOperationsQuestion() {
+        const pattern = this.randInt(4);
+        let a = this.randInt(7) + 2;
+        const b = this.randInt(6) + 2;
+        const c = this.randInt(5) + 2;
+        let text, answer, trap;
+
+        if (pattern === 0) {
+            answer = a + b * c;
+            trap = (a + b) * c;
+            text = `${a} + ${b} × ${c} = ?`;
+        } else if (pattern === 1) {
+            answer = a * b + c;
+            trap = a * (b + c);
+            text = `${a} × ${b} + ${c} = ?`;
+        } else if (pattern === 2) {
+            const prod = b * c;
+            a = prod + this.randInt(10) + 2;
+            answer = a - prod;
+            trap = Math.max(1, Math.abs((a - b) * c));
+            text = `${a} - ${b} × ${c} = ?`;
+        } else {
+            answer = (a + b) * c;
+            trap = a + b * c;
+            text = `(${a} + ${b}) × ${c} = ?`;
+        }
+        return this.buildNumericQuestion(text, answer, [trap]);
+    }
+
+    static buildNumericQuestion(text, answer, priorityWrongs) {
+        const used = new Set([answer]);
+        const wrongs = [];
+        for (const c of priorityWrongs) {
+            if (c >= 0 && !used.has(c)) {
+                used.add(c);
+                wrongs.push(c);
+            }
+        }
+        while (wrongs.length < 2) {
+            const delta = this.randInt(6) + 1;
+            const c = Math.random() < 0.5 ? answer + delta : Math.max(0, answer - delta);
+            if (!used.has(c)) {
+                used.add(c);
+                wrongs.push(c);
+            }
+        }
+        const opts = new Array(3);
+        const correctIdx = this.randInt(3);
+        opts[correctIdx] = String(answer);
+        opts[(correctIdx + 1) % 3] = String(wrongs[0]);
+        opts[(correctIdx + 2) % 3] = String(wrongs[1]);
+        return { questionText: text, options: opts, correctIndex: correctIdx };
+    }
+}
+
+// ======================== LEVEL MECHANICS ========================
+class MovingBoxesMechanic {
+    constructor(intervalTicks) {
+        this.intervalTicks = intervalTicks;
+        this.counter = 0;
+    }
+    getBadgeLabel() { return "MOVING"; }
+    onLevelStart() { this.counter = 0; }
+    onQuestionLoaded() {}
+    onTick(canvas) {
+        this.counter++;
+        if (this.counter >= this.intervalTicks) {
+            this.counter = 0;
+            canvas.moveOptionsRandomly();
+        }
+        return false;
+    }
+    transformDirection(dir) { return dir; }
+    isCellBlockedForSpawn() { return false; }
+    isWall() { return false; }
+    allowWrapAround() { return true; }
+    onDraw() {}
+}
+
+class ReverseControlsMechanic {
+    getBadgeLabel() { return "REVERSE"; }
+    onLevelStart() {}
+    onQuestionLoaded() {}
+    onTick() { return false; }
+    transformDirection(dir) {
+        if (dir === 'L') return 'R';
+        if (dir === 'R') return 'L';
+        if (dir === 'U') return 'D';
+        if (dir === 'D') return 'U';
+        return dir;
+    }
+    isCellBlockedForSpawn() { return false; }
+    isWall() { return false; }
+    allowWrapAround() { return true; }
+    onDraw(ctx, canvas) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(236, 72, 153, 0.55)';
+        ctx.lineWidth = 4;
+        ctx.strokeRect(2, 2, canvas.width - 4, canvas.height - 4);
+        ctx.restore();
+    }
+}
+
+class CountdownMechanic {
+    constructor(seconds) {
+        this.totalMs = seconds * 1000;
+        this.remainingMs = this.totalMs;
+    }
+    getBadgeLabel() { return "TIMER"; }
+    onLevelStart() { this.remainingMs = this.totalMs; }
+    onQuestionLoaded() { this.remainingMs = this.totalMs; }
+    onTick(canvas) {
+        this.remainingMs -= canvas.tickDelayMs;
+        if (this.remainingMs <= 0) {
+            this.remainingMs = 0;
+            canvas.shrinkSnake();
+            const ended = canvas.onWrongAnswer();
+            return !ended;
+        }
+        return false;
+    }
+    transformDirection(dir) { return dir; }
+    isCellBlockedForSpawn() { return false; }
+    isWall() { return false; }
+    allowWrapAround() { return true; }
+    onDraw(ctx, canvas) {
+        const barW = 170, barH = 20;
+        const x = canvas.width - barW - 14, y = 12;
+        const ratio = Math.max(0, Math.min(1, this.remainingMs / this.totalMs));
+        const color = ratio > 0.5 ? '#0be881' : (ratio > 0.25 ? '#ffc312' : '#ff5e57');
+
+        ctx.save();
+        drawRoundRect(ctx, x, y, barW, barH, 10, 'rgba(20, 26, 32, 0.85)');
+        const fillW = Math.round((barW - 4) * ratio);
+        if (fillW > 0) drawRoundRect(ctx, x + 2, y + 2, fillW, barH - 4, 8, color);
+        ctx.fillStyle = '#fff';
+        ctx.font = 'bold 12px "Segoe UI"';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText((this.remainingMs / 1000).toFixed(1) + 's', x + barW / 2, y + barH / 2 + 1);
+        ctx.restore();
+    }
+}
+
+class MagnetMechanic {
+    constructor(rangeTiles, pullIntervalTicks) {
+        this.rangeTiles = rangeTiles;
+        this.pullIntervalTicks = pullIntervalTicks;
+        this.tickCounter = 0;
+        this.activePullIndices = new Set();
+    }
+    getBadgeLabel() { return "MAGNET"; }
+    onLevelStart() { this.tickCounter = 0; this.activePullIndices.clear(); }
+    onQuestionLoaded() { this.tickCounter = 0; this.activePullIndices.clear(); }
+    onTick(canvas) {
+        const head = canvas.getSnakeHead();
+        const opts = canvas.optionPositions;
+        this.activePullIndices.clear();
+
+        for (let i = 0; i < opts.length; i++) {
+            if (i === canvas.correctIndex || !opts[i]) continue;
+            const dist = Math.abs(opts[i].x - head.x) / TILE_SIZE + Math.abs(opts[i].y - head.y) / TILE_SIZE;
+            if (dist > 0 && dist <= this.rangeTiles) this.activePullIndices.add(i);
+        }
+
+        this.tickCounter++;
+        if (this.tickCounter < this.pullIntervalTicks) return false;
+        this.tickCounter = 0;
+
+        for (const idx of this.activePullIndices) {
+            const box = opts[idx];
+            const dx = Math.sign(head.x - box.x) * TILE_SIZE;
+            const dy = Math.sign(head.y - box.y) * TILE_SIZE;
+            const preferX = Math.abs(head.x - box.x) >= Math.abs(head.y - box.y);
+
+            const primary = preferX && dx !== 0 ? { x: box.x + dx, y: box.y } : (dy !== 0 ? { x: box.x, y: box.y + dy } : { x: box.x + dx, y: box.y });
+            const secondary = preferX && dy !== 0 ? { x: box.x, y: box.y + dy } : (dx !== 0 ? { x: box.x + dx, y: box.y } : primary);
+
+            if (this.canMove(canvas, primary, idx)) {
+                box.x = primary.x; box.y = primary.y;
+            } else if ((secondary.x !== primary.x || secondary.y !== primary.y) && this.canMove(canvas, secondary, idx)) {
+                box.x = secondary.x; box.y = secondary.y;
+            }
+        }
+        return false;
+    }
+    canMove(canvas, target, selfIdx) {
+        return canvas.isWithinBounds(target) &&
+               !canvas.isCellOccupiedByOption(target, selfIdx) &&
+               !canvas.isCellBlockedByRule(target);
+    }
+    transformDirection(dir) { return dir; }
+    isCellBlockedForSpawn() { return false; }
+    isWall() { return false; }
+    allowWrapAround() { return true; }
+    onDraw(ctx, canvas) {
+        const head = canvas.getSnakeHead();
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255, 71, 87, 0.75)';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([5, 5]);
+        for (const idx of this.activePullIndices) {
+            const p = canvas.optionPositions[idx];
+            if (!p) continue;
+            ctx.beginPath();
+            ctx.ellipse(p.x + TILE_SIZE / 2, p.y + TILE_SIZE / 2, TILE_SIZE / 2 + 4, TILE_SIZE / 2 + 4, 0, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(p.x + TILE_SIZE / 2, p.y + TILE_SIZE / 2);
+            ctx.lineTo(head.x + TILE_SIZE / 2, head.y + TILE_SIZE / 2);
+            ctx.stroke();
+        }
+        ctx.restore();
+    }
+}
+
+class MirrorMechanic {
+    constructor(flipIntervalTicks) {
+        this.flipIntervalTicks = flipIntervalTicks;
+        this.tickCounter = 0;
+    }
+    getBadgeLabel() { return "MIRROR"; }
+    onLevelStart() { this.tickCounter = 0; }
+    onQuestionLoaded() { this.tickCounter = 0; }
+    onTick(canvas) {
+        this.tickCounter++;
+        if (this.tickCounter >= this.flipIntervalTicks) {
+            this.tickCounter = 0;
+            this.flipBoxes(canvas);
+        }
+        return false;
+    }
+    flipBoxes(canvas) {
+        const head = canvas.getSnakeHead();
+        for (let i = 0; i < canvas.optionPositions.length; i++) {
+            const p = canvas.optionPositions[i];
+            if (!p) continue;
+            const col = p.x / TILE_SIZE;
+            const row = p.y / TILE_SIZE;
+            const mirroredCol = GRID_COLS - 1 - col;
+            let candidate = { x: mirroredCol * TILE_SIZE, y: row * TILE_SIZE };
+
+            if ((candidate.x === head.x && candidate.y === head.y) || canvas.isCellBlockedByRule(candidate)) {
+                const alt = { x: mirroredCol * TILE_SIZE, y: ((row + 1) % GRID_ROWS) * TILE_SIZE };
+                if ((alt.x !== head.x || alt.y !== head.y) && !canvas.isCellOccupiedByOption(alt, i) && !canvas.isCellBlockedByRule(alt)) {
+                    candidate = alt;
+                } else continue;
+            }
+            p.x = candidate.x; p.y = candidate.y;
+        }
+    }
+    transformDirection(dir) { return dir; }
+    isCellBlockedForSpawn() { return false; }
+    isWall() { return false; }
+    allowWrapAround() { return true; }
+    onDraw(ctx, canvas) {
+        const centerX = (GRID_COLS / 2) * TILE_SIZE;
+        const h = canvas.height;
+        const halfH = h / 2;
+        const ratio = Math.min(1, this.tickCounter / this.flipIntervalTicks);
+        const fillH = Math.round(halfH * ratio);
+
+        ctx.save();
+        ctx.fillStyle = 'rgba(72, 219, 251, 0.22)';
+        ctx.fillRect(centerX - 3, 0, 6, h);
+
+        ctx.fillStyle = 'rgba(255, 221, 89, 0.9)';
+        if (fillH > 0) {
+            ctx.fillRect(centerX - 3, 0, 6, fillH);
+            ctx.fillRect(centerX - 3, h - fillH, 6, fillH);
+        }
+
+        const almostFull = (this.flipIntervalTicks - this.tickCounter) <= 3;
+        const r = almostFull ? 7 : 5;
+        ctx.beginPath();
+        ctx.arc(centerX, halfH, r, 0, Math.PI * 2);
+        ctx.fillStyle = almostFull ? '#ff5e57' : '#ffdd59';
+        ctx.fill();
+        ctx.strokeStyle = '#fff';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        ctx.restore();
+    }
+}
+
+class PortalMechanic {
+    constructor(relocateIntervalTicks) {
+        this.relocateIntervalTicks = relocateIntervalTicks;
+        this.entryPortals = [];
+        this.exitPortals = [];
+        this.cooldownTicks = 0;
+        this.relocateCounter = 0;
+        this.colors = ['#00d2d3', '#ff9f43'];
+    }
+    getBadgeLabel() { return "PORTALS"; }
+    onLevelStart(canvas) {
+        this.cooldownTicks = 0;
+        this.relocateCounter = 0;
+        this.spawnPortals(canvas);
+    }
+    onQuestionLoaded(canvas) {
+        if (this.entryPortals.length === 0) this.spawnPortals(canvas);
+    }
+    onTick(canvas) {
+        if (this.entryPortals.length === 0) this.spawnPortals(canvas);
+        if (this.cooldownTicks > 0) {
+            this.cooldownTicks--;
+        } else {
+            const head = canvas.getSnakeHead();
+            for (let i = 0; i < this.entryPortals.length; i++) {
+                const ep = this.entryPortals[i];
+                if (ep && head.x === ep.x && head.y === ep.y) {
+                    head.x = this.exitPortals[i].x;
+                    head.y = this.exitPortals[i].y;
+                    this.cooldownTicks = 2;
+                    break;
+                }
+            }
+        }
+        this.relocateCounter++;
+        if (this.relocateCounter >= this.relocateIntervalTicks && this.cooldownTicks === 0) {
+            this.relocateCounter = 0;
+            this.spawnPortals(canvas);
+        }
+        return false;
+    }
+    spawnPortals(canvas) {
+        const pA = this.pickFreeCell(canvas, null);
+        const pB = this.pickFreeCell(canvas, pA);
+        this.entryPortals = [pA, pB];
+        this.exitPortals = [pB, pA];
+    }
+    pickFreeCell(canvas, other) {
+        for (let i = 0; i < 200; i++) {
+            const c = { x: QuestionGenerator.randInt(GRID_COLS) * TILE_SIZE, y: QuestionGenerator.randInt(GRID_ROWS) * TILE_SIZE };
+            if (canvas.isCellOccupiedBySnake(c) || canvas.isCellOccupiedByOption(c, -1)) continue;
+            if (other) {
+                const dist = Math.abs(c.x - other.x) / TILE_SIZE + Math.abs(c.y - other.y) / TILE_SIZE;
+                if (dist < 5) continue;
+            }
+            return c;
+        }
+        return { x: 0, y: 0 };
+    }
+    isCellBlockedForSpawn(p) {
+        return this.entryPortals.some(e => e && e.x === p.x && e.y === p.y);
+    }
+    isWall() { return false; }
+    allowWrapAround() { return true; }
+    transformDirection(dir) { return dir; }
+    onDraw(ctx) {
+        for (let i = 0; i < this.entryPortals.length; i++) {
+            const entry = this.entryPortals[i];
+            const exit = this.exitPortals[i];
+            const color = this.colors[i];
+            ctx.save();
+            ctx.fillStyle = color + '50';
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(entry.x + TILE_SIZE / 2, entry.y + TILE_SIZE / 2, TILE_SIZE / 2 - 3, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            const angle = Math.atan2(exit.y - entry.y, exit.x - entry.x);
+            const cx = entry.x + TILE_SIZE / 2, cy = entry.y + TILE_SIZE / 2;
+            ctx.fillStyle = '#fff';
+            ctx.beginPath();
+            ctx.moveTo(cx + Math.cos(angle) * 10, cy + Math.sin(angle) * 10);
+            ctx.lineTo(cx + Math.cos(angle + 2.4) * 8, cy + Math.sin(angle + 2.4) * 8);
+            ctx.lineTo(cx + Math.cos(angle - 2.4) * 8, cy + Math.sin(angle - 2.4) * 8);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+        }
+    }
+}
+
+// ======================== RULES ========================
+class StandardRule {
+    constructor(qType, tickDelayMs = DEFAULT_TICK_MS, mechanics = []) {
+        this.qType = qType;
+        this.tickDelayMs = tickDelayMs;
+        this.mechanics = mechanics;
+    }
+    onLevelStart(canvas) {
+        canvas.tickDelayMs = this.tickDelayMs;
+        this.mechanics.forEach(m => m.onLevelStart(canvas));
+        this.loadNewQuestion(canvas);
+    }
+    onTick(canvas) {
+        let shouldReload = false;
+        this.mechanics.forEach(m => { if (m.onTick(canvas)) shouldReload = true; });
+        if (shouldReload) this.loadNewQuestion(canvas);
+    }
+    onBoxEaten(canvas, idx) {
+        let ended;
+        if (idx === canvas.correctIndex) {
+            canvas.growSnake();
+            ended = canvas.onCorrectAnswer();
+        } else {
+            canvas.shrinkSnake();
+            ended = canvas.onWrongAnswer();
+        }
+        if (!ended) this.loadNewQuestion(canvas);
+    }
+    transformDirection(dir) {
+        return this.mechanics.reduce((d, m) => m.transformDirection(d), dir);
+    }
+    isCellBlockedForSpawn(p) { return this.mechanics.some(m => m.isCellBlockedForSpawn(p)); }
+    isWall(p, c) { return this.mechanics.some(m => m.isWall(p, c)); }
+    allowWrapAround() { return this.mechanics.every(m => m.allowWrapAround()); }
+    onDraw(ctx, canvas) {
+        this.mechanics.forEach(m => m.onDraw(ctx, canvas));
+        if (this.mechanics.length > 0) {
+            drawRuleBadge(ctx, this.mechanics.map(m => m.getBadgeLabel()).join(" + "));
+        }
+    }
+    loadNewQuestion(canvas) {
+        const q = QuestionGenerator.generate(this.qType);
+        canvas.setOptions(q.options, q.correctIndex);
+        canvas.updateQuestionText(q.questionText);
+        canvas.randomizeOptions();
+        this.mechanics.forEach(m => m.onQuestionLoaded(canvas));
+    }
+}
+
+class TargetNumberRule {
+    constructor() {
+        this.MIN = 0; this.MAX = 60; this.MAX_MOVES = 8;
+        this.currentVal = 0; this.targetVal = 24; this.movesLeft = 8;
+    }
+    onLevelStart(canvas) {
+        canvas.tickDelayMs = DEFAULT_TICK_MS;
+        this.generateNewTarget(canvas);
+    }
+    onTick() {}
+    onBoxEaten(canvas, idx) {
+        const eaten = canvas.optionValues[idx];
+        if (!eaten || eaten.length < 2) { this.generateNewTarget(canvas); return; }
+        const op = eaten[0], num = parseInt(eaten.substring(1), 10);
+        let nextVal = this.currentVal;
+        if (op === '+') nextVal += num;
+        if (op === '-') nextVal -= num;
+        if (op === '*') nextVal *= num;
+        if (op === '/' && num !== 0) nextVal = Math.floor(nextVal / num);
+        this.movesLeft--;
+
+        if (nextVal === this.targetVal) {
+            canvas.growSnake();
+            if (!canvas.onCorrectAnswer()) this.generateNewTarget(canvas);
+            return;
+        }
+        if (nextVal < this.MIN || nextVal > this.MAX || this.movesLeft <= 0) {
+            canvas.shrinkSnake();
+            if (!canvas.onWrongAnswer()) this.generateNewTarget(canvas);
+            return;
+        }
+        this.currentVal = nextVal;
+        this.spawnOperationBoxes(canvas);
+    }
+    generateNewTarget(canvas) {
+        this.currentVal = 0;
+        this.targetVal = QuestionGenerator.randInt(25) + 12;
+        this.movesLeft = this.MAX_MOVES;
+        this.spawnOperationBoxes(canvas);
+    }
+    spawnOperationBoxes(canvas) {
+        const used = new Set(), boxes = [];
+        const winOp = this.findDirectWinningOp();
+        if (winOp && Math.random() < 0.75) { used.add(winOp); boxes.push(winOp); }
+        let safety = 0;
+        while (boxes.length < 3 && safety < 60) {
+            safety++;
+            const c = this.createBoundedOp();
+            if (!used.has(c)) { used.add(c); boxes.push(c); }
+        }
+        QuestionGenerator.shuffle(boxes);
+        canvas.setOptions(boxes, -1);
+        canvas.updateQuestionText(`Cur: ${this.currentVal}  |  Target: ${this.targetVal}  |  Moves: ${this.movesLeft}`);
+        canvas.randomizeOptions();
+    }
+    findDirectWinningOp() {
+        const diff = this.targetVal - this.currentVal;
+        if (diff > 0 && diff <= 9) return "+" + diff;
+        if (diff < 0 && diff >= -9) return "-" + Math.abs(diff);
+        if (this.currentVal > 0 && this.targetVal % this.currentVal === 0) {
+            const f = this.targetVal / this.currentVal;
+            if (f >= 2 && f <= 5) return "*" + f;
+        }
+        if (this.currentVal > this.targetVal && this.targetVal > 0 && this.currentVal % this.targetVal === 0) {
+            const d = this.currentVal / this.targetVal;
+            if (d === 2 || d === 3) return "/" + d;
+        }
+        return null;
+    }
+    createBoundedOp() {
+        const valid = [];
+        const add = QuestionGenerator.randInt(9) + 1;
+        if (this.currentVal + add <= this.MAX) valid.push("+" + add);
+        const sub = QuestionGenerator.randInt(8) + 1;
+        if (this.currentVal - sub >= this.MIN) valid.push("-" + sub);
+        const mul = QuestionGenerator.randInt(3) + 2;
+        if (this.currentVal >= 2 && this.currentVal * mul <= this.MAX) valid.push("*" + mul);
+        if (this.currentVal >= 4 && this.currentVal % 2 === 0) valid.push("/2");
+        else if (this.currentVal >= 6 && this.currentVal % 3 === 0) valid.push("/3");
+        return valid.length ? valid[QuestionGenerator.randInt(valid.length)] : (this.currentVal < this.targetVal ? "+3" : "-3");
+    }
+    transformDirection(d) { return d; }
+    isCellBlockedForSpawn() { return false; }
+    isWall() { return false; }
+    allowWrapAround() { return true; }
+    onDraw(ctx) { drawRuleBadge(ctx, "TARGET NUMBER"); }
+}
+
+class ChaosRule {
+    constructor() {
+        this.SWAP_MS = 5000;
+        this.activeMechanics = [];
+        this.lastCombo = -1;
+        this.elapsedMs = 0;
+    }
+    onLevelStart(canvas) {
+        this.lastCombo = -1;
+        this.elapsedMs = 0;
+        canvas.tickDelayMs = DEFAULT_TICK_MS;
+        this.switchPair(canvas);
+        this.loadNewQuestion(canvas);
+    }
+    onTick(canvas) {
+        this.elapsedMs += canvas.tickDelayMs;
+        if (this.elapsedMs >= this.SWAP_MS) {
+            this.elapsedMs = 0;
+            this.switchPair(canvas);
+        }
+        let reload = false;
+        this.activeMechanics.forEach(m => { if (m.onTick(canvas)) reload = true; });
+        if (reload) this.loadNewQuestion(canvas);
+    }
+    onBoxEaten(canvas, idx) {
+        let ended;
+        if (idx === canvas.correctIndex) {
+            canvas.growSnake(); ended = canvas.onCorrectAnswer();
+        } else {
+            canvas.shrinkSnake(); ended = canvas.onWrongAnswer();
+        }
+        if (!ended) this.loadNewQuestion(canvas);
+    }
+    switchPair(canvas) {
+        let idx;
+        do { idx = QuestionGenerator.randInt(5); } while (idx === this.lastCombo);
+        this.lastCombo = idx;
+        if (idx === 0) this.activeMechanics = [new ReverseControlsMechanic(), new MagnetMechanic(5, 3)];
+        else if (idx === 1) this.activeMechanics = [new PortalMechanic(28), new MovingBoxesMechanic(4)];
+        else if (idx === 2) this.activeMechanics = [new MirrorMechanic(18), new MovingBoxesMechanic(5)];
+        else if (idx === 3) this.activeMechanics = [new ReverseControlsMechanic(), new PortalMechanic(28)];
+        else this.activeMechanics = [new MirrorMechanic(18), new MagnetMechanic(5, 3)];
+        this.activeMechanics.forEach(m => m.onLevelStart(canvas));
+    }
+    loadNewQuestion(canvas) {
+        const types = Object.values(QuestionType);
+        const q = QuestionGenerator.generate(types[QuestionGenerator.randInt(types.length)]);
+        canvas.setOptions(q.options, q.correctIndex);
+        canvas.updateQuestionText(q.questionText);
+        canvas.randomizeOptions();
+        this.activeMechanics.forEach(m => m.onQuestionLoaded(canvas));
+    }
+    transformDirection(dir) { return this.activeMechanics.reduce((d, m) => m.transformDirection(d), dir); }
+    isCellBlockedForSpawn(p) { return this.activeMechanics.some(m => m.isCellBlockedForSpawn(p)); }
+    isWall(p, c) { return this.activeMechanics.some(m => m.isWall(p, c)); }
+    allowWrapAround() { return this.activeMechanics.every(m => m.allowWrapAround()); }
+    onDraw(ctx, canvas) {
+        this.activeMechanics.forEach(m => m.onDraw(ctx, canvas));
+        const rem = Math.max(0, (this.SWAP_MS - this.elapsedMs) / 1000).toFixed(1);
+        drawRuleBadge(ctx, `CHAOS (${rem}s): ` + this.activeMechanics.map(m => m.getBadgeLabel()).join(" + "));
+    }
+}
+
+// ======================== LEVELS ========================
+const GAME_LEVELS = [
+    { num: 1, title: "Basic Operations", create: () => new StandardRule(QuestionType.BASIC) },
+    { num: 2, title: "Operator Hunt", create: () => new StandardRule(QuestionType.OPERATOR_HUNT) },
+    { num: 3, title: "Moving Boxes", create: () => new StandardRule(QuestionType.BASIC, DEFAULT_TICK_MS, [new MovingBoxesMechanic(4)]) },
+    { num: 4, title: "Speed & Timer", create: () => new StandardRule(QuestionType.BASIC, 100, [new CountdownMechanic(10)]) },
+    { num: 5, title: "Target Number", create: () => new TargetNumberRule() },
+    { num: 6, title: "Magnet Trap", create: () => new StandardRule(QuestionType.BASIC, DEFAULT_TICK_MS, [new MagnetMechanic(5, 3)]) },
+    { num: 7, title: "Symmetry Mirror", create: () => new StandardRule(QuestionType.BASIC, DEFAULT_TICK_MS, [new MirrorMechanic(18)]) },
+    { num: 8, title: "Reverse World", create: () => new StandardRule(QuestionType.BASIC, DEFAULT_TICK_MS, [new ReverseControlsMechanic()]) },
+    { num: 9, title: "Reverse & Moving", create: () => new StandardRule(QuestionType.BASIC, DEFAULT_TICK_MS, [new ReverseControlsMechanic(), new MovingBoxesMechanic(4)]) },
+    { num: 10, title: "Double Nightmare", create: () => new StandardRule(QuestionType.ORDER_OF_OPERATIONS, DEFAULT_TICK_MS, [new MirrorMechanic(18), new MovingBoxesMechanic(5)]) },
+    { num: 11, title: "CHAOS (Final)", create: () => new ChaosRule() }
+];
+
+// ======================== HELPER DRAW ========================
+function drawRoundRect(ctx, x, y, w, h, r, fill, stroke) {
+    ctx.beginPath();
+    ctx.roundRect(x, y, w, h, r);
+    if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+    if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 1.5; ctx.stroke(); }
+}
+
+function drawRuleBadge(ctx, text) {
+    ctx.save();
+    ctx.font = 'bold 12px "Segoe UI"';
+    const w = ctx.measureText(text).width + 20;
+    drawRoundRect(ctx, 12, 11, w, 22, 10, 'rgba(20, 26, 32, 0.85)');
+    ctx.fillStyle = '#ffdd59';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, 22, 22);
+    ctx.restore();
+}
+
+// ======================== GAME ENGINE ========================
+class MathSnakeGame {
+    constructor() {
+        this.canvas = document.getElementById('gameCanvas');
+        this.ctx = this.canvas.getContext('2d');
+        this.width = this.canvas.width;
+        this.height = this.canvas.height;
+
+        this.currentLevel = 1;
+        this.progress = 0;
+        this.lives = 3;
+        this.maxUnlocked = 1;
+
+        this.snakeBody = [];
+        this.direction = 'R';
+        this.directionQueue = [];
+        this.optionPositions = [null, null, null];
+        this.optionValues = ['', '', ''];
+        this.correctIndex = 0;
+        this.tickDelayMs = DEFAULT_TICK_MS;
+        this.currentRule = null;
+
+        this.running = false;
+        this.paused = false;
+        this.lastFrameTime = 0;
+        this.accumulator = 0;
+
+        this.bindUI();
+        this.loadSaveCheck();
+        this.initSnake(4);
+        this.render();
+    }
+
+    bindUI() {
+        const select = document.getElementById('levelSelect');
+        GAME_LEVELS.forEach(lvl => {
+            const opt = document.createElement('option');
+            opt.value = lvl.num;
+            opt.textContent = `Level ${lvl.num}: ${lvl.title}`;
+            select.appendChild(opt);
+        });
+        select.addEventListener('change', (e) => {
+            this.currentLevel = parseInt(e.target.value, 10);
+            this.progress = 0;
+            this.lives = 3;
+            this.startGame();
+        });
+
+        document.getElementById('startBtn').addEventListener('click', () => this.startGame());
+        document.getElementById('restartBtn').addEventListener('click', () => {
+            this.progress = 0; this.lives = 3; this.startGame();
+        });
+        document.getElementById('pauseBtn').addEventListener('click', () => this.togglePause());
+        document.getElementById('resumeSaveBtn').addEventListener('click', () => {
+            const saved = this.getSavedData();
+            if (saved) {
+                this.currentLevel = saved.currentLevel;
+                this.progress = saved.progress;
+                this.lives = saved.lives;
+                this.maxUnlocked = saved.maxUnlockedLevel;
+                this.startGame(saved.snakeLength);
+            }
+        });
+
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'p' || e.key === 'P') { this.togglePause(); return; }
+            if (!this.running || this.paused) return;
+            const map = {
+                ArrowLeft: 'L', a: 'L', A: 'L',
+                ArrowRight: 'R', d: 'R', D: 'R',
+                ArrowUp: 'U', w: 'U', W: 'U',
+                ArrowDown: 'D', s: 'D', S: 'D'
+            };
+            if (map[e.key]) {
+                e.preventDefault();
+                this.queueDirection(map[e.key]);
+            }
+        });
+    }
+
+    loadSaveCheck() {
+        const saved = this.getSavedData();
+        if (saved) document.getElementById('resumeSaveBtn').classList.remove('hidden');
+    }
+
+    getSavedData() {
+        try { return JSON.parse(localStorage.getItem(SAVE_KEY)); } catch { return null; }
+    }
+
+    saveGame() {
+        localStorage.setItem(SAVE_KEY, JSON.stringify({
+            currentLevel: this.currentLevel,
+            progress: this.progress,
+            lives: this.lives,
+            maxUnlockedLevel: this.maxUnlocked,
+            snakeLength: this.snakeBody.length
+        }));
+    }
+
+    startGame(snakeLen = 4) {
+        document.getElementById('overlay').classList.add('hidden');
+        document.getElementById('levelSelect').value = this.currentLevel;
+        this.paused = false;
+        this.running = true;
+        this.initSnake(snakeLen);
+        this.currentRule = GAME_LEVELS[this.currentLevel - 1].create();
+        this.currentRule.onLevelStart(this);
+        this.updateHUD();
+        this.lastFrameTime = performance.now();
+        this.accumulator = 0;
+        requestAnimationFrame((t) => this.loop(t));
+    }
+
+    togglePause() {
+        if (!this.running) return;
+        this.paused = !this.paused;
+        const overlay = document.getElementById('overlay');
+        if (this.paused) {
+            document.getElementById('overlayTitle').textContent = 'DURAKLATILDI';
+            document.getElementById('overlayDesc').textContent = 'Devam etmek için P tuşuna veya butona basın.';
+            document.getElementById('startBtn').textContent = 'DEVAM ET';
+            document.getElementById('startBtn').onclick = () => this.togglePause();
+            overlay.classList.remove('hidden');
+        } else {
+            overlay.classList.add('hidden');
+            document.getElementById('startBtn').onclick = () => this.startGame();
+            this.lastFrameTime = performance.now();
+            requestAnimationFrame((t) => this.loop(t));
+        }
+    }
+
+    initSnake(len) {
+        this.direction = 'R';
+        this.directionQueue = [];
+        this.snakeBody = [];
+        for (let i = 0; i < Math.max(2, len); i++) {
+            this.snakeBody.push({ x: Math.max(1, 4 - i) * TILE_SIZE, y: 6 * TILE_SIZE });
+        }
+    }
+
+    queueDirection(rawDir) {
+        const next = this.currentRule ? this.currentRule.transformDirection(rawDir) : rawDir;
+        const last = this.directionQueue.length ? this.directionQueue[this.directionQueue.length - 1] : this.direction;
+        const opp = { L: 'R', R: 'L', U: 'D', D: 'U' };
+        if (next !== last && next !== opp[last] && this.directionQueue.length < 2) {
+            this.directionQueue.push(next);
+        }
+    }
+
+    loop(now) {
+        if (!this.running || this.paused) return;
+        const dt = now - this.lastFrameTime;
+        this.lastFrameTime = now;
+        this.accumulator += dt;
+
+        if (this.accumulator >= this.tickDelayMs) {
+            this.accumulator %= this.tickDelayMs;
+            this.stepTick();
+        }
+        this.render();
+        requestAnimationFrame((t) => this.loop(t));
+    }
+
+    stepTick() {
+        if (this.directionQueue.length) this.direction = this.directionQueue.shift();
+        const head = this.snakeBody[0];
+        let nx = head.x, ny = head.y;
+        if (this.direction === 'R') nx += TILE_SIZE;
+        if (this.direction === 'L') nx -= TILE_SIZE;
+        if (this.direction === 'U') ny -= TILE_SIZE;
+        if (this.direction === 'D') ny += TILE_SIZE;
+
+        if (this.currentRule.allowWrapAround()) {
+            if (nx >= this.width) nx = 0;
+            if (nx < 0) nx = this.width - TILE_SIZE;
+            if (ny >= this.height) ny = 0;
+            if (ny < 0) ny = this.height - TILE_SIZE;
+        }
+
+        for (let i = this.snakeBody.length - 1; i > 0; i--) {
+            this.snakeBody[i].x = this.snakeBody[i - 1].x;
+            this.snakeBody[i].y = this.snakeBody[i - 1].y;
+        }
+        head.x = nx; head.y = ny;
+
+        this.currentRule.onTick(this);
+        this.checkCollision();
+    }
+
+    checkCollision() {
+        const head = this.snakeBody[0];
+        for (let i = 0; i < this.optionPositions.length; i++) {
+            const p = this.optionPositions[i];
+            if (p && head.x === p.x && head.y === p.y) {
+                this.currentRule.onBoxEaten(this, i);
+                break;
+            }
+        }
+    }
+
+    onCorrectAnswer() {
+        this.progress += 20;
+        if (this.progress >= 100) {
+            if (this.currentLevel < GAME_LEVELS.length) {
+                this.currentLevel++;
+                this.progress = 0;
+                this.lives = 3;
+                this.maxUnlocked = Math.max(this.maxUnlocked, this.currentLevel);
+                this.saveGame();
+                this.currentRule = GAME_LEVELS[this.currentLevel - 1].create();
+                this.currentRule.onLevelStart(this);
+                document.getElementById('levelSelect').value = this.currentLevel;
+                this.updateHUD();
+                return true;
+            } else {
+                this.running = false;
+                this.showEndScreen('TEBRİKLER! 🎉', '11 seviyenin tamamını ve Chaos Final modunu başarıyla tamamladın!');
+                return true;
+            }
+        }
+        this.saveGame();
+        this.updateHUD();
+        return false;
+    }
+
+    onWrongAnswer() {
+        this.lives--;
+        this.updateHUD();
+        if (this.lives <= 0) {
+            this.running = false;
+            this.showEndScreen('OYUN BİTTİ', `Level ${this.currentLevel} aşamasında canların tükendi.`);
+            return true;
+        }
+        this.saveGame();
+        return false;
+    }
+
+    showEndScreen(title, desc) {
+        document.getElementById('overlayTitle').textContent = title;
+        document.getElementById('overlayDesc').textContent = desc;
+        const btn = document.getElementById('startBtn');
+        btn.textContent = 'TEKRAR OYNA';
+        btn.onclick = () => { this.progress = 0; this.lives = 3; this.startGame(); };
+        document.getElementById('overlay').classList.remove('hidden');
+    }
+
+    growSnake() {
+        const tail = this.snakeBody[this.snakeBody.length - 1];
+        this.snakeBody.push({ x: tail.x, y: tail.y });
+    }
+
+    shrinkSnake() {
+        if (this.snakeBody.length > 2) this.snakeBody.pop();
+    }
+
+    setOptions(values, correctIdx) {
+        this.optionValues = values;
+        this.correctIndex = correctIdx;
+    }
+
+    updateQuestionText(text) {
+        document.getElementById('questionText').textContent = text;
+    }
+
+    updateHUD() {
+        const lvl = GAME_LEVELS[this.currentLevel - 1];
+        document.getElementById('levelLabel').textContent = `Level ${lvl.num}: ${lvl.title}`;
+        document.getElementById('livesDisplay').textContent = '♥'.repeat(this.lives) + '♡'.repeat(3 - this.lives);
+        document.getElementById('progressBar').style.width = `${this.progress}%`;
+        document.getElementById('progressText').textContent = `${this.progress} / 100`;
+    }
+
+    getSnakeHead() { return this.snakeBody[0]; }
+    isWithinBounds(p) { return p.x >= 0 && p.x < this.width && p.y >= 0 && p.y < this.height; }
+    isCellOccupiedBySnake(p) { return this.snakeBody.some(s => s.x === p.x && s.y === p.y); }
+    isCellOccupiedByOption(p, ignore) {
+        return this.optionPositions.some((o, i) => i !== ignore && o && o.x === p.x && o.y === p.y);
+    }
+    isCellBlockedByRule(p) {
+        return this.currentRule && (this.currentRule.isCellBlockedForSpawn(p) || this.currentRule.isWall(p, this));
+    }
+
+    randomizeOptions() {
+        this.optionPositions = [null, null, null];
+        const head = this.getSnakeHead();
+        for (let i = 0; i < 3; i++) {
+            let found = null;
+            for (let a = 0; a < 250; a++) {
+                const trial = { x: QuestionGenerator.randInt(GRID_COLS) * TILE_SIZE, y: QuestionGenerator.randInt(GRID_ROWS) * TILE_SIZE };
+                if (this.isCellOccupiedBySnake(trial)) continue;
+                if (Math.abs(trial.x - head.x) <= TILE_SIZE && Math.abs(trial.y - head.y) <= TILE_SIZE) continue;
+                if (this.isCellOccupiedByOption(trial, i)) continue;
+                if (this.isCellBlockedByRule(trial)) continue;
+                found = trial; break;
+            }
+            this.optionPositions[i] = found || { x: i * TILE_SIZE, y: 0 };
+        }
+    }
+
+    moveOptionsRandomly() {
+        const dirs = [[TILE_SIZE, 0], [-TILE_SIZE, 0], [0, TILE_SIZE], [0, -TILE_SIZE]];
+        for (let i = 0; i < this.optionPositions.length; i++) {
+            const p = this.optionPositions[i];
+            if (!p) continue;
+            const d = dirs[QuestionGenerator.randInt(4)];
+            const cand = { x: p.x + d[0], y: p.y + d[1] };
+            if (this.isWithinBounds(cand) && !this.isCellOccupiedBySnake(cand) && !this.isCellOccupiedByOption(cand, i) && !this.isCellBlockedByRule(cand)) {
+                p.x = cand.x; p.y = cand.y;
+            }
+        }
+    }
+
+    render() {
+        const ctx = this.ctx;
+        ctx.fillStyle = '#1e272e';
+        ctx.fillRect(0, 0, this.width, this.height);
+
+        // Grid
+        ctx.strokeStyle = '#2a343e';
+        ctx.lineWidth = 1;
+        for (let x = 0; x <= this.width; x += TILE_SIZE) {
+            ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, this.height); ctx.stroke();
+        }
+        for (let y = 0; y <= this.height; y += TILE_SIZE) {
+            ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(this.width, y); ctx.stroke();
+        }
+
+        if (this.currentRule) this.currentRule.onDraw(ctx, this);
+
+        // Option Boxes
+        for (let i = 0; i < this.optionPositions.length; i++) {
+            const p = this.optionPositions[i];
+            const txt = this.optionValues[i];
+            if (!p || !txt) continue;
+            drawRoundRect(ctx, p.x + 3, p.y + 3, TILE_SIZE - 6, TILE_SIZE - 6, 12, '#34ace0', '#78d2f5');
+            ctx.fillStyle = '#fff';
+            ctx.font = `bold ${txt.length >= 3 ? 15 : 19}px "Segoe UI"`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(txt, p.x + TILE_SIZE / 2, p.y + TILE_SIZE / 2 + 1);
+        }
+
+        // Snake
+        for (let i = this.snakeBody.length - 1; i >= 0; i--) {
+            const p = this.snakeBody[i];
+            if (i === 0) {
+                this.drawSnakeHead(ctx, p);
+            } else {
+                const shrink = (i === this.snakeBody.length - 1) ? 12 : (i === this.snakeBody.length - 2 ? 8 : 5);
+                ctx.fillStyle = i % 2 === 0 ? '#05c46b' : '#0bd273';
+                ctx.beginPath();
+                ctx.ellipse(p.x + TILE_SIZE / 2, p.y + TILE_SIZE / 2, (TILE_SIZE - shrink) / 2, (TILE_SIZE - shrink) / 2, 0, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+    }
+
+    drawSnakeHead(ctx, p) {
+        drawRoundRect(ctx, p.x + 2, p.y + 2, TILE_SIZE - 4, TILE_SIZE - 4, 14, '#10f087');
+        ctx.fillStyle = '#ff4757';
+        let e1x, e1y, e2x, e2y;
+        const near = 11, far = TILE_SIZE - 11;
+
+        if (this.direction === 'R') {
+            ctx.fillRect(p.x + TILE_SIZE - 3, p.y + TILE_SIZE / 2 - 2, 10, 5);
+            e1x = p.x + far; e1y = p.y + near; e2x = p.x + far; e2y = p.y + far;
+        } else if (this.direction === 'L') {
+            ctx.fillRect(p.x - 7, p.y + TILE_SIZE / 2 - 2, 10, 5);
+            e1x = p.x + near; e1y = p.y + near; e2x = p.x + near; e2y = p.y + far;
+        } else if (this.direction === 'U') {
+            ctx.fillRect(p.x + TILE_SIZE / 2 - 2, p.y - 7, 5, 10);
+            e1x = p.x + near; e1y = p.y + near; e2x = p.x + far; e2y = p.y + near;
+        } else {
+            ctx.fillRect(p.x + TILE_SIZE / 2 - 2, p.y + TILE_SIZE - 3, 5, 10);
+            e1x = p.x + near; e1y = p.y + far; e2x = p.x + far; e2y = p.y + far;
+        }
+
+        [ [e1x, e1y], [e2x, e2y] ].forEach(([ex, ey]) => {
+            ctx.fillStyle = '#fff';
+            ctx.beginPath(); ctx.arc(ex, ey, 5, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#000';
+            ctx.beginPath(); ctx.arc(ex, ey, 2.5, 0, Math.PI * 2); ctx.fill();
+        });
+    }
+}
+
+const game = new MathSnakeGame();
+</script>
+</body>
+</html>
